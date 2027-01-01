@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { applicationScope, assertRole } from "@/lib/auth/permissions";
 import { AccessError, type CurrentUser } from "@/lib/auth/session";
 import { DomainError } from "@/lib/errors";
-import { localStorage } from "@/lib/storage/local";
+import { storage } from "@/lib/storage";
 import type { StoredFile } from "@/lib/storage/types";
 import { assertValidDocxArchive } from "@/features/resumes/parser";
 import {
@@ -212,7 +212,7 @@ export async function createCandidateNote(
   const savedFiles: ValidatedSavedFile[] = [];
   try {
     for (const file of validatedFiles) {
-      const stored = await localStorage.saveBuffer(file.buffer, file.ext);
+      const stored = await storage.saveBuffer(file.buffer, file.ext);
       savedFiles.push({
         ...stored,
         originalName: file.originalName,
@@ -367,7 +367,7 @@ export async function createCandidateNote(
   } catch (error) {
     await Promise.all(
       savedFiles.map((saved) =>
-        localStorage.deleteFile(saved.storageKey).catch(() => undefined),
+        storage.deleteFile(saved.storageKey).catch(() => undefined),
       ),
     );
     throw error;

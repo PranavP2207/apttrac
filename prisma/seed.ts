@@ -188,7 +188,10 @@ const jobs = [
 ];
 
 async function seed() {
-  if (process.env.NODE_ENV === "production")
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true"
+  )
     throw new Error(
       "This synthetic demo seed is intended for local development.",
     );

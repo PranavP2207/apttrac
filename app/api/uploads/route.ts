@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
 import { assertRole } from "@/lib/auth/permissions";
 import { AccessError, requireUser } from "@/lib/auth/session";
-import { env } from "@/lib/env";
+import { isAllowedOrigin } from "@/lib/origin";
 import { DomainError } from "@/lib/errors";
 import { uploadResume } from "@/features/resumes/service";
 import { MAX_RESUME_BYTES } from "@/features/resumes/validation";
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser();
     assertRole(user, ["ADMIN", "RECRUITER"]);
-    if (request.headers.get("origin") !== new URL(env.NEXTAUTH_URL).origin) {
+    if (!isAllowedOrigin(request.headers.get("origin"))) {
       throw new AccessError(403, "Open this action in AptTraC and try again.");
     }
     const contentType = request.headers.get("content-type") ?? "";

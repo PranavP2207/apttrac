@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
-import { deleteFile, saveBuffer } from "@/lib/storage/local";
+import { deleteFile, saveBuffer } from "@/lib/storage";
 import { calculateKeywordMatch } from "@/features/resumes/matcher";
 import {
   assertValidDocxArchive,

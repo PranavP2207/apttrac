@@ -3,11 +3,11 @@ import { NextResponse } from "next/server";
 import type { Role } from "@prisma/client";
 import { requireUser, AccessError, type CurrentUser } from "@/lib/auth/session";
 import { assertRole } from "@/lib/auth/permissions";
-import { env } from "@/lib/env";
+import { isAllowedOrigin } from "@/lib/origin";
 import { apiError } from "@/lib/api";
 import { DomainError } from "@/lib/errors";
 
-// Cookie-authenticated writes require the configured app origin, including its port.
+// Cookie-authenticated writes require the configured app origin (or Vercel URL).
 export async function mutation(
   request: Request,
   action: (data: unknown, user: CurrentUser) => Promise<unknown>,
@@ -17,7 +17,7 @@ export async function mutation(
   try {
     const user = await requireUser();
     assertRole(user, roles);
-    if (request.headers.get("origin") !== new URL(env.NEXTAUTH_URL).origin)
+    if (!isAllowedOrigin(request.headers.get("origin")))
       throw new AccessError(403, "Open this action in AptTraC and try again.");
     if (!request.headers.get("content-type")?.includes("application/json"))
       throw new DomainError(400, "Send a JSON request.");

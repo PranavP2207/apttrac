@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, textContains } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { candidateScope, jobScope } from "@/lib/auth/permissions";
 import { apiError } from "@/lib/api";
@@ -26,9 +26,9 @@ export async function GET(request: NextRequest) {
           ...jobScope(user),
           archivedAt: null,
           OR: [
-            { title: { contains: term } },
-            { department: { contains: term } },
-            { location: { contains: term } },
+            { title: textContains(term) },
+            { department: textContains(term) },
+            { location: textContains(term) },
           ],
         },
         select: { id: true, title: true, department: true },
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
         where: {
           ...candidateScope(user),
           archivedAt: null,
-          OR: [{ name: { contains: term } }, { email: { contains: term } }],
+          OR: [{ name: textContains(term) }, { email: textContains(term) }],
         },
         select: { id: true, name: true, email: true },
         orderBy: [{ name: "asc" }, { id: "asc" }],

@@ -8,7 +8,7 @@ import {
   candidateScope,
 } from "@/lib/auth/permissions";
 import { DomainError } from "@/lib/errors";
-import { localStorage } from "@/lib/storage/local";
+import { storage } from "@/lib/storage";
 import { calculateKeywordMatch, type MatchDetails } from "./matcher";
 import { assertValidDocxArchive, parseResumeBuffer } from "./parser";
 import {
@@ -131,7 +131,7 @@ export async function uploadResume(
   }
 
   // Save to private storage and run parsing outside the database transaction.
-  const stored = await localStorage.saveBuffer(input.buffer, ext);
+  const stored = await storage.saveBuffer(input.buffer, ext);
   const parsed = await parseResumeBuffer(input.buffer, ext);
   const now = new Date();
 
@@ -307,7 +307,7 @@ export async function uploadResume(
       };
     });
   } catch (error) {
-    await localStorage.deleteFile(stored.storageKey).catch(() => undefined);
+    await storage.deleteFile(stored.storageKey).catch(() => undefined);
     throw error;
   }
 }
@@ -400,7 +400,7 @@ export async function getAuthorizedFileDownload(
 
   let buffer: Buffer;
   try {
-    buffer = await localStorage.readFile(attachment.storageKey);
+    buffer = await storage.readFile(attachment.storageKey);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       throw new DomainError(404, "The requested file is no longer available.");
@@ -461,7 +461,7 @@ export async function reparseResume(
 
   let buffer: Buffer;
   try {
-    buffer = await localStorage.readFile(existing.storageKey);
+    buffer = await storage.readFile(existing.storageKey);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       throw new DomainError(404, "The resume file is missing from storage.");

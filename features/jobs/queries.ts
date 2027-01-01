@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, textContains } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { jobScope, assertRole } from "@/lib/auth/permissions";
 import { param, pageNumber, type ListParams } from "@/lib/list-params";
@@ -24,9 +24,9 @@ export async function listJobs(params: ListParams = {}) {
     ...(q
       ? {
           OR: [
-            { title: { contains: q } },
-            { department: { contains: q } },
-            { location: { contains: q } },
+            { title: textContains(q) },
+            { department: textContains(q) },
+            { location: textContains(q) },
           ],
         }
       : {}),

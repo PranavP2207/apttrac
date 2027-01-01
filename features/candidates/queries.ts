@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, textContains } from "@/lib/db";
 import { requireUser, type CurrentUser } from "@/lib/auth/session";
 import {
   candidateScope,
@@ -45,7 +45,7 @@ export function candidateWhere(
     archivedAt: param(params, "archived") === "archived" ? { not: null } : null,
     ...(param(params, "highlight") ? { id: param(params, "highlight") } : {}),
     ...(q
-      ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] }
+      ? { OR: [{ name: textContains(q) }, { email: textContains(q) }] }
       : {}),
     // Job and stage must belong to the same application, with manager scope applied inside it.
     ...(jobId || validStage
