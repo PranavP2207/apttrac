@@ -4,7 +4,7 @@
 
 A modern applicant tracking workspace for recruiters and hiring teams. Manage roles, candidate profiles and application history through a responsive interface with an indigo accent and light/dark themes.
 
-**Status:** Phases 1–6 are implemented and verified locally. Editable settings, notification actions, polish and final verification are planned in the [roadmap](#roadmap).
+**Status:** All 7 phases are implemented and verified locally (**39/39** Playwright E2E tests, PostgreSQL portability check, TypeScript, lint, and production build green). See [Phase 7 verification](docs/verification/phase-7.md).
 
 [Get started](docs/getting-started.md) · [Documentation](docs/README.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -22,6 +22,7 @@ A modern applicant tracking workspace for recruiters and hiring teams. Manage ro
 | Email templates     | Editable templates with dynamic variables and local simulated delivery history    |
 | Public careers      | Branded `/careers` board, job details and deduped public applications with resume upload |
 | Dashboard & reports | Live KPIs, hiring funnel, historical conversion/velocity charts and CSV exports   |
+| Settings & bell     | Editable company, default pipeline, tags, team users and interactive notifications |
 | Find and organize   | Global search, filters, sorting, pagination, bulk tag/move/reject and CSV export   |
 | Workspace           | Overview, responsive navigation, themes, accessible forms and confirmation dialogs |
 
@@ -100,6 +101,6 @@ Browser tests use a separate database, upload directory and server. The latest v
 | 4     | Pipeline board, resume uploads/parsing and match scores         | Complete |
 | 5     | Scheduling, scorecards, notes and email templates               | Complete |
 | 6     | Public careers, full dashboard and reports                      | Complete |
-| 7     | Editable settings, notifications, polish and final verification | Planned  |
+| 7     | Editable settings, notifications, polish and final verification | Complete |
 
 Development pauses between phases until the next user continuation. This repository is a local application; hosting has not been configured. Confirmed limitations are tracked in [known issues](known-issues.md).

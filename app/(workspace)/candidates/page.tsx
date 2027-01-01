@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, UsersRound } from "lucide-react";
+import { Plus, Tags, UsersRound } from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
 import {
   listCandidates,
@@ -37,12 +37,20 @@ export default async function CandidatesPage({
         description="Good people. Meaningful conversations. New possibilities."
       >
         {editable && (
-          <Button asChild>
-            <Link href="/candidates/new">
-              <Plus />
-              Add candidate
-            </Link>
-          </Button>
+          <>
+            <Button variant="outline" asChild>
+              <Link href="/settings/tags">
+                <Tags />
+                Manage tags
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/candidates/new">
+                <Plus />
+                Add candidate
+              </Link>
+            </Button>
+          </>
         )}
       </PageHeader>
       <CandidateFilters

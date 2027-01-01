@@ -4,8 +4,10 @@ import { requirePageUser } from "@/lib/auth/session";
 import { activityScope } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/dates";
+import { humanize } from "@/lib/utils";
 export default async function ActivityPage() {
   const user = await requirePageUser();
   const [company, rows] = await Promise.all([
@@ -14,6 +16,8 @@ export default async function ActivityPage() {
       where: activityScope(user),
       select: {
         id: true,
+        action: true,
+        actorLabel: true,
         description: true,
         createdAt: true,
         actor: { select: { name: true } },
@@ -40,9 +44,14 @@ export default async function ActivityPage() {
                   <ActivityIcon className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-6">{row.description}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm leading-6">{row.description}</p>
+                    <Badge variant="outline" className="text-[11px]">
+                      {humanize(row.action)}
+                    </Badge>
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {row.actor?.name ?? "System"} ·{" "}
+                    {row.actor?.name ?? row.actorLabel ?? "System"} ·{" "}
                     {formatDate(
                       row.createdAt,
                       company.timezone,

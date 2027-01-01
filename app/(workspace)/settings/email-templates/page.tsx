@@ -4,6 +4,7 @@ import { listEmailTemplates } from "@/features/email/queries";
 import { EmailTemplatesManager } from "@/features/email/components/email-templates-manager";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { PageHeader } from "@/components/shared/page-header";
+import { SettingsNav } from "@/features/settings/components/settings-nav";
 
 export default async function EmailTemplatesPage() {
   const user = await requirePageUser();
@@ -23,6 +24,7 @@ export default async function EmailTemplatesPage() {
         title="Email templates"
         description="Standardize candidate messages with dynamic placeholders. All deliveries are simulated locally."
       />
+      <SettingsNav role={user.role} />
       <EmailTemplatesManager
         templates={templates.map((t) => ({
           id: t.id,

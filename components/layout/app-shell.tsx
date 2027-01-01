@@ -7,7 +7,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   Activity,
   BarChart3,
-  Bell,
   BriefcaseBusiness,
   CalendarDays,
   ChevronLeft,
@@ -23,14 +22,12 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { GlobalSearch } from "./global-search";
+import {
+  NotificationBell,
+  type BellNotificationItem,
+} from "./notification-bell";
 import { ProfileMenu } from "./profile-menu";
 import { cn, initials } from "@/lib/utils";
 
@@ -38,13 +35,8 @@ type ShellProps = {
   user: { name: string; email: string; role: string };
   company: { name: string };
   counts: { candidates: number; openJobs: number };
-  notifications: {
-    id: string;
-    title: string;
-    message: string;
-    href: string | null;
-    readAt: Date | string | null;
-  }[];
+  notifications: BellNotificationItem[];
+  unreadCount?: number;
   children: React.ReactNode;
 };
 
@@ -53,6 +45,7 @@ export function AppShell({
   company,
   counts,
   notifications,
+  unreadCount,
   children,
 }: ShellProps) {
   const pathname = usePathname();
@@ -259,9 +252,6 @@ export function AppShell({
       </>
     );
   }
-  const unread = notifications.filter(
-    (notification) => !notification.readAt,
-  ).length;
   return (
     <div className="flex min-h-screen">
       <a
@@ -304,63 +294,10 @@ export function AppShell({
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="relative"
-                  aria-label={`Notifications, ${unread} unread`}
-                >
-                  <Bell />
-                  {unread > 0 && (
-                    <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-card bg-indigo-500" />
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="max-h-96 w-[min(340px,calc(100vw-2rem))] overflow-y-auto"
-              >
-                <p className="border-b px-3 py-3 text-sm font-semibold">
-                  Notifications
-                  {unread > 0 && (
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">
-                      {unread} unread
-                    </span>
-                  )}
-                </p>
-                {notifications.length ? (
-                  notifications.map((notification) => (
-                    <DropdownMenuItem key={notification.id} asChild>
-                      <Link
-                        href={notification.href ?? "/dashboard"}
-                        className="items-start py-3"
-                      >
-                        <span
-                          className={cn(
-                            "mt-1.5 size-1.5 shrink-0 rounded-full",
-                            notification.readAt ? "bg-muted" : "bg-primary",
-                          )}
-                        />
-                        <span>
-                          <span className="block text-sm font-medium">
-                            {notification.title}
-                          </span>
-                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                            {notification.message}
-                          </span>
-                        </span>
-                      </Link>
-                    </DropdownMenuItem>
-                  ))
-                ) : (
-                  <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    You’re all caught up.
-                  </p>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationBell
+              initialNotifications={notifications}
+              initialUnreadCount={unreadCount}
+            />
             <div className="mx-1 hidden h-7 w-px bg-border sm:block" />
             <ProfileMenu user={user} />
           </div>

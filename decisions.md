@@ -56,6 +56,16 @@ Last updated: 2027-01-01
 
 ## Decision history
 
+### D-014: Phase 7 editable settings invariants, admin session revocation, and interactive notifications
+
+- Date: 2027-01-01
+- Status: accepted
+- Source: Implementation choices within the authorized Phase 7 settings, user management, and notification workflows, following D-003 through D-005.
+- Decision: Gate company/default-pipeline/users settings strictly to `ADMIN` while sharing tags and email-templates management with `RECRUITER`. Enforce optimistic revision checks (`expectedUpdatedAt`) on company, tag, and user edits. Protect core `APPLIED`/`HIRED`/`REJECTED` default pipeline templates from removal or kind changes using temp unique names during swaps/reorders. Protect the last active `ADMIN` inside a transaction (`400`) and increment `sessionVersion` on any role, active status, or password change to revoke active JWT sessions immediately. Share `dueNotificationWhere` between SSR layout and `/api/notifications`, restricting mark-read mutations strictly to the notification owner (`404` otherwise).
+- Reason: Prevent accidental lockout or pipeline corruption, ensure immediate revocation when access changes, and keep notification counts consistent across SSR and interactive refreshes.
+- Alternatives: Soft-locking only in the UI would leave API gaps; omitting `sessionVersion` bumps would leave revoked users signed in until JWT expiration.
+- Consequences: All 7 planned delivery phases are complete without modifying the Prisma schema or adding new dependencies.
+
 ### D-013: Phase 6 public careers privacy invariants, dashboard metrics, and historical report definitions
 
 - Date: 2027-01-01
