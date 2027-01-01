@@ -1,15 +1,18 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  BarChart3,
   BriefcaseBusiness,
   CalendarDays,
   Check,
   ChevronRight,
   Clock3,
   Gift,
+  Timer,
   UsersRound,
 } from "lucide-react";
 import { getWorkspaceSnapshot } from "@/features/dashboard/queries";
+import { HiringFunnelChart } from "@/features/dashboard/components/hiring-funnel-chart";
 import { requirePageUser } from "@/lib/auth/session";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -23,7 +26,8 @@ import { initials } from "@/lib/utils";
 export default async function DashboardPage() {
   await requirePageUser();
   const snapshot = await getWorkspaceSnapshot();
-  const { user, company, counts, jobs, interviews, activities } = snapshot;
+  const { user, company, counts, funnel, jobs, interviews, activities } =
+    snapshot;
   const hour = Number(
     new Intl.DateTimeFormat("en", {
       hour: "numeric",
@@ -35,37 +39,47 @@ export default async function DashboardPage() {
   const metrics = [
     {
       label: "Open jobs",
-      value: counts.openJobs,
+      value: String(counts.openJobs),
       icon: BriefcaseBusiness,
-      hint: "Ready for your next great hire",
+      hint: "Ready for your next hire",
       href: "/jobs",
     },
     {
       label: "Total candidates",
-      value: counts.candidates,
+      value: String(counts.candidates),
       icon: UsersRound,
-      hint: "People in your talent network",
+      hint: "People in your network",
       href: "/candidates",
     },
     {
-      label: "Scheduled interviews",
-      value: counts.scheduledInterviews,
+      label: "Interviews this week",
+      value: String(counts.interviewsThisWeek),
       icon: CalendarDays,
-      hint: "Upcoming conversations",
+      hint: `Mon–Sun (${company.timezone})`,
       href: "/interviews",
     },
     {
       label: "Offers pending",
-      value: counts.offers,
+      value: String(counts.offers),
       icon: Gift,
       hint: "One step closer to welcome",
       href: "/candidates",
+    },
+    {
+      label: "Time-to-hire",
+      value:
+        counts.timeToHireDays !== null
+          ? `${counts.timeToHireDays} days`
+          : "No hires yet",
+      icon: Timer,
+      hint: "Avg days to Hired stage",
+      href: "/reports",
     },
   ];
   return (
     <>
       <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarDays className="size-3.5" />
+        <CalendarDays className="size-3.5" aria-hidden="true" />
         {formatDate(new Date(), company.timezone, "EEEE, MMMM d")}
       </div>
       <PageHeader
@@ -76,6 +90,12 @@ export default async function DashboardPage() {
             : "Here’s what’s happening with your hiring."
         }
       >
+        <Button asChild variant="outline">
+          <Link href="/reports">
+            <BarChart3 />
+            View reports
+          </Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href="/candidates">
             <UsersRound />
@@ -90,35 +110,66 @@ export default async function DashboardPage() {
           </Link>
         </Button>
       </PageHeader>
-      <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {metrics.map((metric) => (
           <Link
             key={metric.label}
             href={metric.href}
             className="group rounded-lg"
           >
-            <Card className="h-full p-5 transition-shadow hover:shadow-md">
-              <div className="mb-5 flex items-center justify-between">
+            <Card className="flex h-full flex-col p-5 transition-shadow hover:shadow-md">
+              <div className="mb-4 flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-muted-foreground">
                   {metric.label}
                 </span>
-                <div className="rounded-lg bg-accent p-2 text-primary">
-                  <metric.icon className="size-4" />
+                <div className="shrink-0 rounded-lg bg-accent p-2 text-primary">
+                  <metric.icon className="size-4" aria-hidden="true" />
                 </div>
               </div>
-              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              <p
+                className={
+                  metric.label === "Time-to-hire" &&
+                  counts.timeToHireDays === null
+                    ? "text-xl font-semibold tracking-tight text-muted-foreground"
+                    : "text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl"
+                }
+              >
                 {metric.value}
               </p>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
+              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                <span className="truncate text-xs text-muted-foreground">
                   {metric.hint}
                 </span>
-                <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </div>
             </Card>
           </Link>
         ))}
       </div>
+
+      <Card className="mb-6">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+          <div>
+            <CardTitle>Hiring funnel</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Current active applications across pipeline stages.
+            </p>
+          </div>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/reports">
+              Open reports
+              <ArrowRight />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <HiringFunnelChart data={funnel} />
+        </CardContent>
+      </Card>
+
       <div className="grid items-start gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="min-w-0 space-y-6">
           <Card>
@@ -141,7 +192,7 @@ export default async function DashboardPage() {
                 jobs.slice(0, 5).map((job) => (
                   <Link
                     key={job.id}
-                    href={`/jobs?highlight=${job.id}`}
+                    href={`/jobs/${job.id}`}
                     className="flex items-center gap-4 border-t px-6 py-4 transition-colors hover:bg-muted/50"
                   >
                     <div className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-muted-foreground sm:flex">

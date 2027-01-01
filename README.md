@@ -4,7 +4,7 @@
 
 A modern applicant tracking workspace for recruiters and hiring teams. Manage roles, candidate profiles and application history through a responsive interface with an indigo accent and light/dark themes.
 
-**Status:** Phases 1–5 are implemented and verified locally. Public careers, full analytics dashboard, reports and final polish are planned in the [roadmap](#roadmap).
+**Status:** Phases 1–6 are implemented and verified locally. Editable settings, notification actions, polish and final verification are planned in the [roadmap](#roadmap).
 
 [Get started](docs/getting-started.md) · [Documentation](docs/README.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -20,6 +20,8 @@ A modern applicant tracking workspace for recruiters and hiring teams. Manage ro
 | Resumes & matching  | Private PDF/DOCX uploads, text parsing, retryable failures and explainable match scores |
 | Interviews & notes  | Scheduling, calendar, overlap checks, scorecards, scoped `@mentions` and private attachments |
 | Email templates     | Editable templates with dynamic variables and local simulated delivery history    |
+| Public careers      | Branded `/careers` board, job details and deduped public applications with resume upload |
+| Dashboard & reports | Live KPIs, hiring funnel, historical conversion/velocity charts and CSV exports   |
 | Find and organize   | Global search, filters, sorting, pagination, bulk tag/move/reject and CSV export   |
 | Workspace           | Overview, responsive navigation, themes, accessible forms and confirmation dialogs |
 
@@ -97,7 +99,7 @@ Browser tests use a separate database, upload directory and server. The latest v
 | 3     | Jobs and candidates                                             | Complete |
 | 4     | Pipeline board, resume uploads/parsing and match scores         | Complete |
 | 5     | Scheduling, scorecards, notes and email templates               | Complete |
-| 6     | Public careers, full dashboard and reports                      | Planned  |
+| 6     | Public careers, full dashboard and reports                      | Complete |
 | 7     | Editable settings, notifications, polish and final verification | Planned  |
 
 Development pauses between phases until the next user continuation. This repository is a local application; hosting has not been configured. Confirmed limitations are tracked in [known issues](known-issues.md).

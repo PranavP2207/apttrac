@@ -56,6 +56,16 @@ Last updated: 2027-01-01
 
 ## Decision history
 
+### D-013: Phase 6 public careers privacy invariants, dashboard metrics, and historical report definitions
+
+- Date: 2027-01-01
+- Status: accepted
+- Source: Implementation choices within the authorized Phase 6 public careers, dashboard, and reporting workflows, following D-002 through D-005.
+- Decision: Expose only public branding fields and `status: "OPEN", archivedAt: null` jobs on `/careers` (returning `404` otherwise) with an in-memory per-IP rate limit (20 submissions / 10 min) on `POST /api/public/applications`. Preserve existing candidate profiles on email match (never overwrite `name`, `phone`, `linkedinUrl`, `summary`, `rating`, `source`, or `candidate.resumeId`), link repeat-job resumes strictly to `application.resumeId`, return `409` on duplicate job applications, and return only `{ submitted, jobTitle, companyName, referenceId }` to unauthenticated submitters. Separate current pipeline occupancy on `/dashboard` from historical `ApplicationStageHistory` conversion/velocity reports on `/reports`, surfacing skipped-stage jumps explicitly. Compute `interviewsThisWeek` in the company's IANA timezone (Monday–Sunday) and gate Recharts components on client mount to prevent SSR `width(-1)`/hydration warnings.
+- Reason: Protect applicant/candidate privacy on public endpoints, avoid misleading conversion rates when stages are skipped, and deliver consistent timezone-aware analytics with zero hydration warnings.
+- Alternatives: Overwriting existing candidate fields from unauthenticated forms would enable unauthorized profile tampering; showing only current-stage occupancy as conversion would distort historical hiring funnels.
+- Consequences: All 4 CSV report exports reuse `lib/csv.ts` with UTF-8 BOM, formula neutralization, `nosniff`, and `private, no-store`, inheriting `applicationScope(user)` and `jobScope(user)`.
+
 ### D-012: Phase 5 interview scheduling, strict scorecard ownership, scoped notes, and simulated email transport
 
 - Date: 2027-01-01

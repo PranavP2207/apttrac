@@ -749,9 +749,20 @@ test("spoofed PDF is rejected, scanned PDF stays downloadable with null score, a
   expect(scannedDownload.status()).toBe(200);
 
   // Retry parse stays cleanly FAILED with null score
+  const reparseResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/resumes/") &&
+      response.url().includes("/reparse") &&
+      response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Retry parse", exact: true }).click();
+  const reparseResponse = await reparseResponsePromise;
+  expect(reparseResponse.status()).toBe(200);
   await expect(
     page.getByText(/Text could not be extracted/i).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Retry parse", exact: true }),
   ).toBeVisible();
 
   // Now upload valid PDF (TypeScript, React, Next.js match; Go missing => 3/4 = 75%)

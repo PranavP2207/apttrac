@@ -5,7 +5,7 @@ Last updated: 2027-01-01
 ## Project and scope
 
 - Goal: Complete a polished Applicant Tracking System using the user's stack and seven delivery phases.
-- Current stage: Phase 5 complete and verified locally. Stop before Phase 6 until the user says `continue`.
+- Current stage: Phase 6 complete and verified locally. Stop before Phase 7 until the user says `continue`.
 - App root: repository root.
 - Repository maintenance: organization and presentation cleanup complete and verified locally; see [cleanup evidence](docs/verification/repository-cleanup.md).
 - Requirements and phase gates: [instructions.md](instructions.md); architecture/schema: [docs/architecture.md](docs/architecture.md).
@@ -21,6 +21,7 @@ Last updated: 2027-01-01
 - Phase 4 pipeline: per-job Kanban board (`/jobs/[id]/pipeline`) with `@dnd-kit` drag-and-drop (pointer + keyboard + `aria-live` announcements + deterministic `<DndContext id>`), accessible non-DnD `Move to stage` menu, optimistic moves with `expectedVersion` concurrency (`409` on stale write), stage history + audit logging, same-stage reordering without fake history rows, custom stage manager (add/rename/reorder/safe retire blocking core and non-empty stages), and bulk stage move/reject with confirmation. Candidate bulk actions also support `move-stage` and `reject`.
 - Phase 4 resumes & matching: private local file storage (`storage/uploads`, isolated `storage/e2e-uploads` for E2E), allowlisted PDF/DOCX uploads (<= 5 MB) with magic-byte + DOCX `word/document.xml` validation, text extraction via `unpdf@3.1.1` / `mammoth@1.13.1` (`jszip@3.10.2`), safe attachment downloads (`nosniff`, `private, no-store`, manager scoping), retryable `FAILED` state for scanned/image-only PDFs (`matchScore: null`, never `0%`), symbol-safe explainable keyword matcher (`C++`, `C#`, `.NET`, `Node.js`, `Next.js`), stale-score detection + recalculate endpoint, `MatchBadge` dialog, `ResumePanel`, and "Suggest keywords" button in the job form.
 - Phase 5 collaboration: interview scheduling/rescheduling/completing/cancelling with IANA timezone conversion + DST gap rejection (`date-fns-tz`), transactional interviewer overlap protection (`409`), List & Calendar views (`/interviews`), due-only active topbar reminder notifications, strict interviewer-only scorecards (`403` for non-assigned users including Admins) with overall + per-category feedback averages, internal notes with scoped `@mentions` + mention notifications + private attachments (`pdf/docx/txt/png/jpg/jpeg/webp` <= 5 MB with magic-byte/UTF-8 checks), and editable email templates (`/settings/email-templates`, Admin/Recruiter) with local simulated sending (`EmailLog` snapshot, idempotency key, `provider: "simulation"`).
+- Phase 6 careers, dashboard & reports: public careers pages (`/careers`, `/careers/[slug]`, `/careers/[slug]/apply`) exposing only `OPEN` unarchived roles with zero auth/private leaks, rate-limited `POST /api/public/applications` with resume parsing, match scoring, `NEW_APPLICANT` notifications, and privacy-preserving dedupe (never overwrites existing candidate fields/primary resume; `409` on duplicate job application; returns only `{ submitted, jobTitle, companyName, referenceId }`). Live `/dashboard` KPIs (`Open jobs`, `Total candidates`, `Interviews this week`, `Offers pending`, `Time-to-hire`) + client-mounted Recharts `Hiring funnel`. Historical `/reports` analytics (`Funnel conversion` + `Skipped-stage paths`, `Time in stage`, `Source effectiveness`, `Hires by month`) with URL filters, scoped CSV exports (`/api/exports/[report]`, formula neutralization, `nosniff`, `private, no-store`), and Hiring Manager scoping across all views and exports.
 - Profiles combine scoped applications, activity, stage history, existing interviews/scorecards, notes and email logs. Managers cannot edit global records, move stages, upload resumes, or view another job's private content or unassigned candidate resumes.
 - Candidate filters: name/email, job, stage, source, tag, exact rating, inclusive UTC creation dates and archive status. Job/stage match the same application. Ten records per page, stable sorting, bounded selection, atomic bulk tags and filtered/selected CSV with formula-prefix protection.
 - JSON writes use shared Zod validation, role/origin checks, stale updatedAt rejection and transactional audit. Bulk tags advance the profile revision to protect older edit forms.
@@ -28,6 +29,10 @@ Last updated: 2027-01-01
 
 ## Validation evidence
 
+- 2027-01-01 (Phase 6): TypeScript (`tsc --noEmit`), ESLint (0 errors/warnings), Prettier on all Phase 6 files, and production build (`Next.js 15.5.31`, Prisma `6.19.3`) pass.
+- Playwright E2E suite (Phase 6, `chromium-1260`): full 33-test run passed **32/33** (8.5m; all 4 new Phase 6 tests, all 5 Phase 5 tests, all 9 auth tests, all 8 jobs/candidates tests passed first try; 1 pre-existing Phase 4 test raced on `reparse` before uploading `resume-match.pdf`, fixed to await `POST /api/resumes/[id]/reparse`); targeted re-run passed **2/2 (1.6m)**. Zero application bugs or console/page/hydration/Recharts `width(-1)` warnings. Evidence: [docs/verification/phase-6.md](docs/verification/phase-6.md).
+- Visual inspection of `/careers` (light/dark), `/careers/[slug]/apply` (mobile), `/dashboard` (light with rendered Recharts Hiring funnel), and `/reports` (light/dark/mobile with all 4 rendered Recharts charts) passed with zero error overlays and zero page-level horizontal overflow.
+- `next-env.d.ts` restored cleanly to `./.next/types/routes.d.ts`.
 - 2027-01-01 (Phase 5): TypeScript (`tsc --noEmit`), ESLint (0 errors/warnings), Prettier on all Phase 5 files, and production build (`Next.js 15.5.31`, Prisma `6.19.3`) pass.
 - Playwright E2E suite (Phase 5, `chromium-1260`): full 29-test run passed **26/29** with 3 test-assertion updates needed (dedicated Phase 5 cards duplicate visible sentinels alongside Timeline, Calendar pill shows candidate name until clicked, note save race before `POST` completion); targeted re-run of those 3 updated specs passed **3/3 (1.4m)**. Zero application bugs or console/page/hydration errors. Evidence: [docs/verification/phase-5.md](docs/verification/phase-5.md).
 - Visual inspection of `/interviews` (List light, Calendar light/dark, mobile), `/settings/email-templates` light, and `/candidates/[id]` mobile passed with zero error overlays and zero page-level horizontal overflow.
@@ -53,14 +58,13 @@ Last updated: 2027-01-01
 
 ## Remaining work
 
-- Phase 6: public careers/application workflow, complete dashboard and reports/CSV analytics.
 - Phase 7: editable settings/users/tags/default stages, notification actions, polish and final testing; revisit I-002 and I-007.
 
 ## Next actions
 
-1. Wait for the user's next `continue`; Phase 5 is complete and verified locally (not yet committed/pushed).
-2. Start Phase 6 with acceptance cases and context reconciliation.
+1. Wait for the user's next `continue`; Phase 6 is complete and verified locally (not yet committed/pushed).
+2. Start Phase 7 with acceptance cases and context reconciliation.
 
 ## Latest checkpoint
 
-- 2027-01-01: Phase 5 complete and verified locally. Interview scheduling/calendar, strict scorecards, scoped internal notes/@mentions/attachments, email templates, and simulated sending all verified (`26/29` initial + `3/3` updated E2E assertions green; `typecheck`, `lint`, Phase 5 Prettier, and `build` green). Phase 6 has not started.
+- 2027-01-01: Phase 6 complete and verified locally. Public careers, privacy-preserving deduped applications, live dashboard KPIs/funnel, historical Reports analytics, and scoped CSV exports all verified (`32/33` initial + `2/2` re-run green; `typecheck`, `lint`, Phase 6 Prettier, and `build` green). Phase 7 has not started.

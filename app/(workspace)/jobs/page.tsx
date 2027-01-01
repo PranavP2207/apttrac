@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { BriefcaseBusiness, Kanban, MapPin, Plus } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  ExternalLink,
+  Kanban,
+  MapPin,
+  Plus,
+} from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
 import { listJobs } from "@/features/jobs/queries";
 import { JobFilters } from "@/features/jobs/components/job-filters";
@@ -28,6 +34,12 @@ export default async function JobsPage({
         title="Jobs"
         description="Find the right people for your next chapter."
       >
+        <Button variant="outline" asChild>
+          <Link href="/careers">
+            <ExternalLink aria-hidden="true" />
+            Careers page
+          </Link>
+        </Button>
         {editable && (
           <Button asChild>
             <Link href="/jobs/new">

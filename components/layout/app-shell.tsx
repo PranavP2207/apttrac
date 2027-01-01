@@ -6,11 +6,13 @@ import { signOut, useSession } from "next-auth/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Activity,
+  BarChart3,
   Bell,
   BriefcaseBusiness,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   LayoutDashboard,
   Mail,
   Menu,
@@ -102,6 +104,7 @@ export function AppShell({
       count: counts.candidates,
     },
     { name: "Interviews", href: "/interviews", icon: CalendarDays },
+    { name: "Reports", href: "/reports", icon: BarChart3 },
     { name: "Activity", href: "/activity", icon: Activity },
   ];
   function navigation(compact: boolean, mobile = false) {
@@ -371,7 +374,16 @@ export function AppShell({
         </main>
         <footer className="flex flex-wrap items-center justify-between gap-2 px-6 pb-5 text-xs text-muted-foreground">
           <span>AptTraC · {company.name}</span>
-          <span>A better way to build your team.</span>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/careers"
+              className="inline-flex items-center gap-1 hover:text-primary hover:underline"
+            >
+              Careers
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </Link>
+            <span>A better way to build your team.</span>
+          </div>
         </footer>
       </div>
       <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
