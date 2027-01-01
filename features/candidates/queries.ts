@@ -88,13 +88,30 @@ export function candidateSelect(user: CurrentUser) {
     source: true,
     rating: true,
     createdAt: true,
+    resumeId: true,
+    resume: { select: { id: true, parseStatus: true } },
     tags: { select: { tag: { select: { name: true, color: true } } } },
     applications: {
       where: applicationScope(user),
       select: {
         id: true,
-        job: { select: { id: true, title: true, archivedAt: true } },
-        stage: { select: { name: true, kind: true } },
+        resumeId: true,
+        matchScore: true,
+        matchDetails: true,
+        matchCalculatedAt: true,
+        matchJobVersion: true,
+        matchResumeId: true,
+        resume: { select: { id: true, parseStatus: true } },
+        job: {
+          select: {
+            id: true,
+            title: true,
+            archivedAt: true,
+            requirementsVersion: true,
+            matchKeywords: true,
+          },
+        },
+        stage: { select: { id: true, name: true, kind: true, color: true } },
       },
       orderBy: { appliedAt: "desc" as const },
     },
@@ -132,7 +149,23 @@ export async function candidateOptions() {
   const [jobs, tags] = await Promise.all([
     db.job.findMany({
       where: jobScope(user),
-      select: { id: true, title: true, status: true, archivedAt: true },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        archivedAt: true,
+        stages: {
+          where: { archivedAt: null },
+          select: {
+            id: true,
+            name: true,
+            kind: true,
+            color: true,
+            position: true,
+          },
+          orderBy: { position: "asc" },
+        },
+      },
       orderBy: { title: "asc" },
     }),
     db.tag.findMany({
@@ -153,12 +186,32 @@ export async function getCandidate(id: string) {
     where: { id, ...candidateScope(user) },
     include: {
       tags: { include: { tag: true } },
-      resume: { select: { originalName: true, parseStatus: true } },
+      resume: {
+        select: {
+          id: true,
+          originalName: true,
+          parseStatus: true,
+          parseError: true,
+          sizeBytes: true,
+          parsedAt: true,
+        },
+      },
       applications: {
         where: applicationScope(user),
         orderBy: { appliedAt: "desc" },
         include: {
-          job: { select: { id: true, title: true, archivedAt: true } },
+          job: {
+            select: {
+              id: true,
+              title: true,
+              archivedAt: true,
+              requirementsVersion: true,
+              matchKeywords: true,
+            },
+          },
+          resume: {
+            select: { id: true, originalName: true, parseStatus: true },
+          },
           stage: true,
           stageHistory: {
             orderBy: { changedAt: "desc" },

@@ -1,6 +1,6 @@
 # Decisions: AptTraC
 
-Last updated: 2026-10-13
+Last updated: 2027-01-01
 
 ## Active decisions
 
@@ -56,6 +56,16 @@ Last updated: 2026-10-13
 
 ## Decision history
 
+### D-011: Phase 4 pipeline concurrency, private resume storage, and explainable keyword matching
+
+- Date: 2027-01-01
+- Status: accepted
+- Source: Implementation choices within the authorized Phase 4 pipeline and resume workflows, following D-003 through D-005.
+- Decision: Use optimistic concurrency on both application stage moves (`expectedVersion`, returning `409` on mismatch) and pipeline customization (`expectedPipelineVersion`). Same-stage reorders increment `version` without writing fake stage-change history rows. Store uploaded PDF/DOCX resumes outside `public/` under `UPLOAD_DIR` (`storage/uploads`, isolated `storage/e2e-uploads` for E2E) using atomic `.tmp` writes and traversal-safe keys, validate magic bytes and DOCX `word/document.xml`, and parse with `unpdf@3.1.1`, `mammoth@1.13.1`, and `jszip@3.10.2` outside database transactions. Serve downloads strictly as scoped attachments with `nosniff` and `private, no-store`. Keep keyword matching deterministic and symbol-safe (`C++`, `C#`, `.NET`, `Node.js`, `Next.js`), returning `matchScore: null` (never `0%`) when text cannot be extracted or keywords are empty.
+- Reason: Protect board consistency under concurrent edits, keep candidate resumes private and safe from spoofing or XSS, avoid misleading zero scores on scanned PDFs, and preserve explainability without external AI services.
+- Alternatives: Overwriting stage moves without version checks risks losing history; storing files in `public/` exposes private data; failing uploads on image-only PDFs would discard recoverable originals.
+- Consequences: Always pass a deterministic `id` to `<DndContext>` for clean SSR hydration. Patched `next` and `eslint-config-next` from `15.5.27` to `15.5.31` (plus `semver` `7.8.5` → `7.8.6` / `6.3.1` → `6.3.2`) on 2027-01-01 to eliminate all critical and moderate production advisories while holding `zod` v3 and `prisma` v6 intact (I-007).
+
 ### D-010: Repository organization and documentation
 
 - Date: 2026-10-13
@@ -103,7 +113,7 @@ D-001's Next.js 14 choice was superseded by D-006 with explicit user approval; t
 - Date: 2026-10-09
 - Status: accepted
 - Source: Explicit user reply: "Use a patched Next.js 15 release (Recommended)".
-- Decision: Pin Next.js and eslint-config-next 15.5.27, verified from the npm registry. Retain App Router, TypeScript, React 18 and NextAuth v4, whose declared peers include Next.js 15 and React 18.
+- Decision: Pin Next.js and eslint-config-next 15.5.27, verified from the npm registry (patched to `15.5.31` on 2027-01-01 to resolve critical/high/moderate Next.js advisories; see D-011 and I-007). Retain App Router, TypeScript, React 18 and NextAuth v4, whose declared peers include Next.js 15 and React 18.
 - Reason: The latest 14.2.35 audit reports critical Windows/server vulnerabilities. The user approved changing the framework major.
 - Alternatives: Keeping 14 for local-only work was offered; the user selected patched 15.
 - Consequences: Use Next.js 15 config and asynchronous request APIs. Re-audit after installation and verify authentication/build in the actual environment. Update the original plan to distinguish this approved change from the initial request.

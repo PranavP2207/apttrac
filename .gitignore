@@ -15,6 +15,7 @@ out/
 prisma/**/*.db
 prisma/**/*.db-*
 storage/uploads/
+storage/e2e-uploads/
 
 # Generated verification reports and temporary files
 playwright-report/

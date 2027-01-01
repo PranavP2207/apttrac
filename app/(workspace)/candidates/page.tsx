@@ -26,6 +26,10 @@ export default async function CandidatesPage({
     candidateOptions(),
   ]);
   const editable = user.role !== "HIRING_MANAGER";
+  const jobIdParam = param(params, "jobId");
+  const filteredJob = jobIdParam
+    ? (options.jobs.find((j) => j.id === jobIdParam) ?? null)
+    : null;
   return (
     <>
       <PageHeader
@@ -69,6 +73,7 @@ export default async function CandidatesPage({
           editable={editable && param(params, "archived") !== "archived"}
           highlight={param(params, "highlight")}
           exportUrl={listUrl("/api/candidates/export", params, { page: "" })}
+          filteredJob={filteredJob}
         />
       ) : (
         <Card>

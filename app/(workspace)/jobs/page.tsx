@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BriefcaseBusiness, MapPin, Plus } from "lucide-react";
+import { BriefcaseBusiness, Kanban, MapPin, Plus } from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
 import { listJobs } from "@/features/jobs/queries";
 import { JobFilters } from "@/features/jobs/components/job-filters";
@@ -58,11 +58,13 @@ export default async function JobsPage({
               <caption className="sr-only">Jobs in your workspace</caption>
               <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  {["Role", "Status", "Candidates", "Type"].map((h) => (
-                    <th scope="col" key={h} className="px-6 py-4 font-medium">
-                      {h}
-                    </th>
-                  ))}
+                  {["Role", "Status", "Candidates", "Type", "Pipeline"].map(
+                    (h) => (
+                      <th scope="col" key={h} className="px-6 py-4 font-medium">
+                        {h}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -110,6 +112,14 @@ export default async function JobsPage({
                     </td>
                     <td className="whitespace-nowrap px-6 py-5">
                       <Badge variant="outline">{humanize(j.type)}</Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-5">
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/jobs/${j.id}/pipeline`}>
+                          <Kanban className="size-4" aria-hidden="true" />
+                          Pipeline
+                        </Link>
+                      </Button>
                     </td>
                   </tr>
                 ))}

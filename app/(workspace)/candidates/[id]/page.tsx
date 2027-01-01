@@ -1,18 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  Mail,
-  Phone,
-  ExternalLink,
-  Star,
-  FileText,
-} from "lucide-react";
+import { ArrowLeft, Mail, Phone, ExternalLink, Star } from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getCandidate, candidateOptions } from "@/features/candidates/queries";
 import { CandidateTimeline } from "@/features/candidates/components/candidate-timeline";
 import { ApplicationDialog } from "@/features/candidates/components/application-dialog";
+import { ResumePanel } from "@/features/resumes/components/resume-panel";
+import { MatchBadge } from "@/features/resumes/components/match-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { RecordActions } from "@/components/shared/record-actions";
 import { Badge } from "@/components/ui/badge";
@@ -182,22 +177,25 @@ export default async function CandidatePage({
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Resume</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <FileText className="mb-3 size-5 text-muted-foreground" />
-              <p className="break-words text-sm text-muted-foreground">
-                {candidate.resume
-                  ? candidate.resume.originalName
-                  : "No resume attached."}
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Resume uploads and matching arrive in the next phase.
-              </p>
-            </CardContent>
-          </Card>
+          <ResumePanel
+            candidateId={candidate.id}
+            resume={
+              candidate.resume
+                ? {
+                    id: candidate.resume.id,
+                    originalName: candidate.resume.originalName,
+                    parseStatus: candidate.resume.parseStatus,
+                    parseError: candidate.resume.parseError,
+                    sizeBytes: candidate.resume.sizeBytes,
+                    parsedAt: candidate.resume.parsedAt
+                      ? candidate.resume.parsedAt.toISOString()
+                      : null,
+                  }
+                : null
+            }
+            editable={editable && !candidate.archivedAt}
+            timezone={timezone}
+          />
         </div>
         <div className="min-w-0 space-y-6">
           <Card>
@@ -210,26 +208,60 @@ export default async function CandidatePage({
             <CardContent>
               {candidate.applications.length ? (
                 <ul className="divide-y">
-                  {candidate.applications.map((a) => (
-                    <li
-                      key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0"
-                    >
-                      <div>
-                        <Link
-                          href={`/jobs/${a.jobId}`}
-                          className="text-sm font-semibold hover:text-primary"
-                        >
-                          {a.job.title}
-                        </Link>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Applied {formatDate(a.appliedAt, timezone)}
-                          {a.job.archivedAt ? " · Archived job" : ""}
-                        </p>
-                      </div>
-                      <Badge variant="secondary">{a.stage.name}</Badge>
-                    </li>
-                  ))}
+                  {candidate.applications.map((a) => {
+                    const effectiveResumeId = a.resumeId ?? candidate.resumeId;
+                    const effectiveParseStatus =
+                      a.resume?.parseStatus ??
+                      candidate.resume?.parseStatus ??
+                      null;
+                    const hasKeywords =
+                      Array.isArray(a.job.matchKeywords) &&
+                      a.job.matchKeywords.length > 0;
+                    return (
+                      <li
+                        key={a.id}
+                        className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0"
+                      >
+                        <div className="min-w-0 space-y-2">
+                          <div>
+                            <Link
+                              href={`/jobs/${a.jobId}`}
+                              className="text-sm font-semibold hover:text-primary"
+                            >
+                              {a.job.title}
+                            </Link>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Applied {formatDate(a.appliedAt, timezone)}
+                              {a.job.archivedAt ? " · Archived job" : ""}
+                            </p>
+                          </div>
+                          <MatchBadge
+                            applicationId={a.id}
+                            matchScore={a.matchScore}
+                            matchDetails={a.matchDetails}
+                            matchCalculatedAt={
+                              a.matchCalculatedAt
+                                ? a.matchCalculatedAt.toISOString()
+                                : null
+                            }
+                            matchJobVersion={a.matchJobVersion}
+                            matchResumeId={a.matchResumeId}
+                            jobRequirementsVersion={a.job.requirementsVersion}
+                            effectiveResumeId={effectiveResumeId}
+                            resumeParseStatus={effectiveParseStatus}
+                            hasKeywords={hasKeywords}
+                            editable={
+                              editable &&
+                              !candidate.archivedAt &&
+                              !a.job.archivedAt
+                            }
+                            showRecalculateInline
+                          />
+                        </div>
+                        <Badge variant="secondary">{a.stage.name}</Badge>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="py-3 text-sm text-muted-foreground">

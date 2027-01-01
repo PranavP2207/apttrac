@@ -12,7 +12,7 @@ if (/NEXTAUTH_SECRET="GENERATE_WITH_NPM_RUN_ENV_SETUP"/.test(contents)) {
   );
 }
 writeFileSync(".env", contents, { mode: 0o600 });
-mkdirSync("storage/uploads", { recursive: true });
+mkdirSync(process.env.UPLOAD_DIR || "storage/uploads", { recursive: true });
 if (
   /DATABASE_URL="file:\.\/dev\.db"/.test(contents) &&
   !existsSync("prisma/dev.db")

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus, MapPin, UsersRound } from "lucide-react";
+import { ArrowLeft, Kanban, Plus, MapPin, UsersRound } from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
 import { getJob } from "@/features/jobs/queries";
+import { MatchBadge } from "@/features/resumes/components/match-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { RecordActions } from "@/components/shared/record-actions";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -20,6 +22,30 @@ export default async function JobPage({
     { id } = await params,
     job = await getJob(id);
   if (!job) notFound();
+  const matchRows = job.applications.length
+    ? await db.application.findMany({
+        where: { id: { in: job.applications.map((a) => a.id) } },
+        select: {
+          id: true,
+          resumeId: true,
+          matchScore: true,
+          matchDetails: true,
+          matchCalculatedAt: true,
+          matchJobVersion: true,
+          matchResumeId: true,
+          resume: { select: { parseStatus: true } },
+          candidate: {
+            select: {
+              resumeId: true,
+              resume: { select: { parseStatus: true } },
+            },
+          },
+        },
+      })
+    : [];
+  const matchByAppId = new Map(matchRows.map((m) => [m.id, m]));
+  const hasKeywords =
+    Array.isArray(job.matchKeywords) && job.matchKeywords.length > 0;
   const editable = user.role !== "HIRING_MANAGER";
   const amount = (n: number) =>
     `${job.salaryCurrency} ${n.toLocaleString("en-US")}`;
@@ -36,6 +62,12 @@ export default async function JobPage({
         title={job.title}
         description={`${job.department} · ${humanize(job.type)}`}
       >
+        <Button asChild>
+          <Link href={`/jobs/${id}/pipeline`}>
+            <Kanban />
+            Open pipeline
+          </Link>
+        </Button>
         {editable && (
           <RecordActions
             kind="job"
@@ -155,25 +187,56 @@ export default async function JobPage({
         <CardContent>
           {job.applications.length ? (
             <ul className="divide-y">
-              {job.applications.map((a) => (
-                <li
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
-                  key={a.id}
-                >
-                  <div>
-                    <Link
-                      href={`/candidates/${a.candidate.id}`}
-                      className="text-sm font-semibold hover:text-primary"
-                    >
-                      {a.candidate.name}
-                    </Link>
-                    <p className="mt-1 break-all text-xs text-muted-foreground">
-                      {a.candidate.email}
-                    </p>
-                  </div>
-                  <Badge variant="secondary">{a.stage.name}</Badge>
-                </li>
-              ))}
+              {job.applications.map((a) => {
+                const match = matchByAppId.get(a.id);
+                const effectiveResumeId =
+                  match?.resumeId ?? match?.candidate.resumeId ?? null;
+                const effectiveParseStatus =
+                  match?.resume?.parseStatus ??
+                  match?.candidate.resume?.parseStatus ??
+                  null;
+                return (
+                  <li
+                    className="flex flex-wrap items-center justify-between gap-3 py-4"
+                    key={a.id}
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        href={`/candidates/${a.candidate.id}`}
+                        className="text-sm font-semibold hover:text-primary"
+                      >
+                        {a.candidate.name}
+                      </Link>
+                      <p className="mt-1 break-all text-xs text-muted-foreground">
+                        {a.candidate.email}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {match && (
+                        <MatchBadge
+                          applicationId={a.id}
+                          matchScore={match.matchScore}
+                          matchDetails={match.matchDetails}
+                          matchCalculatedAt={
+                            match.matchCalculatedAt
+                              ? match.matchCalculatedAt.toISOString()
+                              : null
+                          }
+                          matchJobVersion={match.matchJobVersion}
+                          matchResumeId={match.matchResumeId}
+                          jobRequirementsVersion={job.requirementsVersion}
+                          effectiveResumeId={effectiveResumeId}
+                          resumeParseStatus={effectiveParseStatus}
+                          hasKeywords={hasKeywords}
+                          editable={editable && !job.archivedAt}
+                          compact
+                        />
+                      )}
+                      <Badge variant="secondary">{a.stage.name}</Badge>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <EmptyState

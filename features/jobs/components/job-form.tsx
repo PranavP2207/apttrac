@@ -5,7 +5,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { Sparkles } from "lucide-react";
 import { jobSchema, jobStatuses, jobTypes, type JobInput } from "../validation";
+import { suggestKeywordsFromRequirements } from "@/features/resumes/matcher";
 import { postJson } from "@/lib/client-api";
 import { humanize } from "@/lib/utils";
 import { FormField } from "@/components/shared/form-field";
@@ -186,18 +188,72 @@ export function JobForm({
               />
             </FormField>
           ))}
-          <FormField
-            id="matchKeywords"
-            label="Matching keywords"
-            hint="Comma-separated skills, such as TypeScript, Node.js, communication. Resume matching uses these terms in the next phase."
-            error={form.formState.errors.matchKeywords?.message}
-          >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="matchKeywords"
+                className="text-sm font-medium leading-none"
+              >
+                Matching keywords
+              </label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  const reqText = form.getValues("requirements") ?? "";
+                  const suggested = suggestKeywordsFromRequirements(reqText);
+                  if (!suggested.length) {
+                    toast.info(
+                      "Add some skills or tools to Requirements first to suggest keywords.",
+                    );
+                    return;
+                  }
+                  const existing = (form.getValues("matchKeywords") ?? "")
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const merged = [
+                    ...new Map(
+                      [...existing, ...suggested].map((k) => [
+                        k.toLowerCase(),
+                        k,
+                      ]),
+                    ).values(),
+                  ].slice(0, 40);
+                  form.setValue("matchKeywords", merged.join(", "), {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  toast.success(
+                    `Suggested ${suggested.length} keyword${suggested.length === 1 ? "" : "s"} from requirements`,
+                  );
+                }}
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                Suggest keywords
+              </Button>
+            </div>
             <Input
               id="matchKeywords"
               {...form.register("matchKeywords")}
               {...errorProps("matchKeywords")}
             />
-          </FormField>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Comma-separated skills, such as TypeScript, Node.js, C++, .NET.
+              Used for explainable resume keyword matching.
+            </p>
+            {form.formState.errors.matchKeywords?.message && (
+              <p
+                id="matchKeywords-error"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {form.formState.errors.matchKeywords.message}
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
       <Card>

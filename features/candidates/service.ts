@@ -11,8 +11,13 @@ import {
   candidateLifecycleSchema,
   applicationSchema,
   bulkTagSchema,
+  bulkCandidateSchema,
   type CandidateInput,
 } from "./validation";
+import {
+  reindexAffectedStages,
+  transitionApplicationToStage,
+} from "@/features/pipeline/service";
 
 function fields(input: Omit<CandidateInput, "jobId">) {
   return {
@@ -274,5 +279,214 @@ export async function bulkTag(raw: unknown, user: CurrentUser) {
       });
     }
     return { count: ids.length };
+  });
+}
+
+export async function bulkCandidateAction(raw: unknown, user: CurrentUser) {
+  assertRole(user, ["ADMIN", "RECRUITER"]);
+  const input = bulkCandidateSchema.parse(raw);
+  if (input.action === "tag") {
+    return bulkTag(input, user);
+  }
+
+  const ids = [...new Set(input.ids)];
+
+  if (input.action === "move-stage") {
+    return db.$transaction(async (tx) => {
+      if (
+        (await tx.candidate.count({
+          where: { id: { in: ids }, archivedAt: null },
+        })) !== ids.length
+      ) {
+        throw new DomainError(
+          404,
+          "One or more candidates are unavailable. Refresh the list.",
+        );
+      }
+
+      const job = await tx.job.findUnique({
+        where: { id: input.jobId },
+        select: {
+          id: true,
+          title: true,
+          archivedAt: true,
+          stages: {
+            where: { archivedAt: null },
+            select: { id: true, name: true, kind: true },
+          },
+        },
+      });
+      if (!job) throw new DomainError(404, "Job not found.");
+      if (job.archivedAt) {
+        throw new DomainError(
+          400,
+          "Restore this job before moving applications.",
+        );
+      }
+
+      const targetStage = job.stages.find((s) => s.id === input.targetStageId);
+      if (!targetStage) {
+        throw new DomainError(400, "Target stage is unavailable for this job.");
+      }
+
+      const apps = await tx.application.findMany({
+        where: { jobId: job.id, candidateId: { in: ids } },
+        orderBy: [{ appliedAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          jobId: true,
+          candidateId: true,
+          stageId: true,
+          version: true,
+          stageEnteredAt: true,
+          hiredAt: true,
+          rejectedAt: true,
+          candidate: { select: { id: true, name: true, archivedAt: true } },
+          stage: { select: { id: true, name: true, kind: true } },
+        },
+      });
+
+      if (apps.length !== ids.length) {
+        throw new DomainError(
+          400,
+          "Every selected candidate must have an application for the selected job.",
+        );
+      }
+
+      const now = new Date();
+      const touchedStages = new Set<string>();
+      let movedCount = 0;
+
+      for (const app of apps) {
+        const result = await transitionApplicationToStage(
+          tx,
+          app,
+          targetStage,
+          user,
+          {
+            now,
+            action: "APPLICATION_STAGE_CHANGED",
+            reason: input.reason,
+            bulk: true,
+            jobTitle: job.title,
+          },
+        );
+        if (result.moved) {
+          movedCount += 1;
+          touchedStages.add(app.stageId);
+          touchedStages.add(targetStage.id);
+        }
+      }
+
+      if (touchedStages.size > 0) {
+        await reindexAffectedStages(tx, job.id, touchedStages);
+      }
+
+      return { count: ids.length, movedCount };
+    });
+  }
+
+  // action === "reject"
+  return db.$transaction(async (tx) => {
+    if (
+      (await tx.candidate.count({
+        where: { id: { in: ids }, archivedAt: null },
+      })) !== ids.length
+    ) {
+      throw new DomainError(
+        404,
+        "One or more candidates are unavailable. Refresh the list.",
+      );
+    }
+
+    if (input.jobId) {
+      const job = await tx.job.findUnique({
+        where: { id: input.jobId },
+        select: { id: true, title: true, archivedAt: true },
+      });
+      if (!job) throw new DomainError(404, "Job not found.");
+      if (job.archivedAt) {
+        throw new DomainError(
+          400,
+          "Restore this job before rejecting applications.",
+        );
+      }
+    }
+
+    const apps = await tx.application.findMany({
+      where: {
+        candidateId: { in: ids },
+        ...(input.jobId
+          ? { jobId: input.jobId }
+          : { job: { archivedAt: null } }),
+        stage: { kind: { notIn: ["HIRED", "REJECTED"] } },
+      },
+      orderBy: [{ jobId: "asc" }, { appliedAt: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        jobId: true,
+        candidateId: true,
+        stageId: true,
+        version: true,
+        stageEnteredAt: true,
+        hiredAt: true,
+        rejectedAt: true,
+        candidate: { select: { id: true, name: true, archivedAt: true } },
+        stage: { select: { id: true, name: true, kind: true } },
+        job: {
+          select: {
+            id: true,
+            title: true,
+            stages: {
+              where: { kind: "REJECTED", archivedAt: null },
+              select: { id: true, name: true, kind: true },
+            },
+          },
+        },
+      },
+    });
+
+    const now = new Date();
+    const touchedByJob = new Map<string, Set<string>>();
+    let movedCount = 0;
+
+    for (const app of apps) {
+      const rejectedStage = app.job.stages[0];
+      if (!rejectedStage) {
+        throw new DomainError(
+          400,
+          `Job "${app.job.title}" does not have an active Rejected stage.`,
+        );
+      }
+      const result = await transitionApplicationToStage(
+        tx,
+        app,
+        rejectedStage,
+        user,
+        {
+          now,
+          action: "APPLICATION_REJECTED",
+          reason: input.reason,
+          bulk: true,
+          jobTitle: app.job.title,
+        },
+      );
+      if (result.moved) {
+        movedCount += 1;
+        let touched = touchedByJob.get(app.jobId);
+        if (!touched) {
+          touched = new Set<string>();
+          touchedByJob.set(app.jobId, touched);
+        }
+        touched.add(app.stageId);
+        touched.add(rejectedStage.id);
+      }
+    }
+
+    for (const [jobId, touchedStages] of touchedByJob.entries()) {
+      await reindexAffectedStages(tx, jobId, touchedStages);
+    }
+
+    return { count: ids.length, movedCount };
   });
 }

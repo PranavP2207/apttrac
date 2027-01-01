@@ -4,7 +4,7 @@
 
 A modern applicant tracking workspace for recruiters and hiring teams. Manage roles, candidate profiles and application history through a responsive interface with an indigo accent and light/dark themes.
 
-**Status:** Phases 1–3 are implemented and verified locally. Pipeline, resume uploads and the remaining workflows are planned in the [roadmap](#roadmap).
+**Status:** Phases 1–4 are implemented and verified locally. Scheduling, scorecards, notes, email templates and the remaining workflows are planned in the [roadmap](#roadmap).
 
 [Get started](docs/getting-started.md) · [Documentation](docs/README.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -15,8 +15,10 @@ A modern applicant tracking workspace for recruiters and hiring teams. Manage ro
 | Authentication      | Credentials login/logout; Admin, Recruiter and Hiring Manager roles                |
 | Jobs                | Create, edit, assign managers, duplicate, close, archive and restore               |
 | Candidates          | Create/edit profiles, tags and ratings; apply to multiple open jobs                |
-| Application history | Applied-stage entry, audit timeline and scoped existing interview/feedback records |
-| Find and organize   | Global search, filters, sorting, pagination, bulk tagging and CSV export           |
+| Application history | Applied-stage entry, stage transitions, audit timeline and scoped feedback records |
+| Pipeline            | Per-job Kanban board, drag-and-drop, accessible move menu, custom stages and bulk actions |
+| Resumes & matching  | Private PDF/DOCX uploads, text parsing, retryable failures and explainable match scores |
+| Find and organize   | Global search, filters, sorting, pagination, bulk tag/move/reject and CSV export   |
 | Workspace           | Overview, responsive navigation, themes, accessible forms and confirmation dialogs |
 
 Hiring Managers see assigned jobs and their related records. Admins and Recruiters manage hiring data; company/team settings are restricted to Admins. See [permissions](CONTRIBUTING.md#permissions).
@@ -82,7 +84,7 @@ npm run build
 npm run test:e2e
 ```
 
-Browser tests use a separate database and server. The latest verification passed **17 browser flows**, TypeScript, lint, formatting, the production build and production smoke. Repeatable commands and artifact locations are in [Contributing](CONTRIBUTING.md#verification); actual results are in [verification notes](docs/verification/repository-cleanup.md).
+Browser tests use a separate database, upload directory and server. The latest verification passed **24 browser flows**, TypeScript, lint, Phase 4 formatting and the production build. Repeatable commands and artifact locations are in [Contributing](CONTRIBUTING.md#verification); actual results are in [Phase 4 verification notes](docs/verification/phase-4.md).
 
 ## Roadmap
 
@@ -91,7 +93,7 @@ Browser tests use a separate database and server. The latest verification passed
 | 1     | Architecture and full database schema                           | Complete |
 | 2     | Setup, authentication and design system                         | Complete |
 | 3     | Jobs and candidates                                             | Complete |
-| 4     | Pipeline board, resume uploads/parsing and match scores         | Planned  |
+| 4     | Pipeline board, resume uploads/parsing and match scores         | Complete |
 | 5     | Scheduling, scorecards, notes and email templates               | Planned  |
 | 6     | Public careers, full dashboard and reports                      | Planned  |
 | 7     | Editable settings, notifications, polish and final verification | Planned  |

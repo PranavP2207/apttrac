@@ -1,5 +1,6 @@
 export const testEnvironment = {
   DATABASE_URL: "file:./e2e.db",
+  UPLOAD_DIR: "storage/e2e-uploads",
   NEXT_DIST_DIR: ".next-e2e",
   NEXTAUTH_URL: "http://127.0.0.1:3100",
   NEXTAUTH_SECRET:

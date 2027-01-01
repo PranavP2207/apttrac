@@ -73,4 +73,27 @@ export const bulkTagSchema = z
     tagId: z.string().min(1).max(100),
   })
   .strict();
+export const bulkMoveStageSchema = z
+  .object({
+    action: z.literal("move-stage"),
+    ids: z.array(z.string().min(1).max(100)).min(1).max(100),
+    jobId: z.string().min(1, "Choose a job").max(100),
+    targetStageId: z.string().min(1, "Choose a target stage").max(100),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+export const bulkRejectSchema = z
+  .object({
+    action: z.literal("reject"),
+    ids: z.array(z.string().min(1).max(100)).min(1).max(100),
+    jobId: z.string().min(1).max(100).optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+export const bulkCandidateSchema = z.discriminatedUnion("action", [
+  bulkTagSchema,
+  bulkMoveStageSchema,
+  bulkRejectSchema,
+]);
+export type BulkCandidateInput = z.infer<typeof bulkCandidateSchema>;
 export type CandidateInput = z.infer<typeof candidateCreateSchema>;
