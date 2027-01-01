@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import type { Role } from "@prisma/client";
 import { requireUser, AccessError, type CurrentUser } from "@/lib/auth/session";
 import { assertRole } from "@/lib/auth/permissions";
 import { env } from "@/lib/env";
@@ -11,10 +12,11 @@ export async function mutation(
   request: Request,
   action: (data: unknown, user: CurrentUser) => Promise<unknown>,
   status = 200,
+  roles: Role[] = ["ADMIN", "RECRUITER"],
 ) {
   try {
     const user = await requireUser();
-    assertRole(user, ["ADMIN", "RECRUITER"]);
+    assertRole(user, roles);
     if (request.headers.get("origin") !== new URL(env.NEXTAUTH_URL).origin)
       throw new AccessError(403, "Open this action in AptTraC and try again.");
     if (!request.headers.get("content-type")?.includes("application/json"))

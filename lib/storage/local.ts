@@ -1,11 +1,30 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile as fsReadFile, rename, unlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile as fsReadFile,
+  rename,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import type { AllowedUploadExtension, StorageAdapter, StoredFile } from "./types";
+import type {
+  AllowedUploadExtension,
+  StorageAdapter,
+  StoredFile,
+} from "./types";
 
-const SAFE_STORAGE_KEY = /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(pdf|docx)$/;
-const ALLOWED_EXTENSIONS = new Set<AllowedUploadExtension>(["pdf", "docx"]);
+const SAFE_STORAGE_KEY =
+  /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(pdf|docx|txt|png|jpg|jpeg|webp)$/;
+const ALLOWED_EXTENSIONS = new Set<AllowedUploadExtension>([
+  "pdf",
+  "docx",
+  "txt",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+]);
 
 export function getUploadRoot(): string {
   return path.resolve(
@@ -17,12 +36,10 @@ function assertInsideRoot(root: string, targetPath: string): string {
   const resolvedRoot = path.resolve(root);
   const resolvedTarget = path.resolve(targetPath);
   const relative = path.relative(resolvedRoot, resolvedTarget);
-  if (
-    !relative ||
-    relative.startsWith("..") ||
-    path.isAbsolute(relative)
-  ) {
-    throw new Error("Resolved storage path escapes the configured upload directory.");
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(
+      "Resolved storage path escapes the configured upload directory.",
+    );
   }
   return resolvedTarget;
 }
@@ -54,7 +71,10 @@ export async function saveBuffer(
   await mkdir(tmpDir, { recursive: true });
 
   const storageKey = `${randomUUID()}.${ext}`;
-  const tmpPath = assertInsideRoot(root, path.join(tmpDir, `${randomUUID()}.tmp`));
+  const tmpPath = assertInsideRoot(
+    root,
+    path.join(tmpDir, `${randomUUID()}.tmp`),
+  );
   const finalPath = assertInsideRoot(root, path.join(root, storageKey));
   const sha256 = createHash("sha256").update(buffer).digest("hex");
 

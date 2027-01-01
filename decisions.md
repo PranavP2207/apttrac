@@ -56,6 +56,16 @@ Last updated: 2027-01-01
 
 ## Decision history
 
+### D-012: Phase 5 interview scheduling, strict scorecard ownership, scoped notes, and simulated email transport
+
+- Date: 2027-01-01
+- Status: accepted
+- Source: Implementation choices within the authorized Phase 5 collaboration workflows, following D-003 through D-005.
+- Decision: Convert interview local datetimes with `fromZonedTime` plus a round-trip check to reject invalid IANA timezones and DST spring-forward gap times, and enforce interviewer overlap inside a transaction (`409`). Restrict scorecard creation/editing strictly to `interview.interviewerId === user.id` (`403` even for Admins). Exclude `INTERVIEW_REMINDER` notifications for `CANCELLED`/`COMPLETED` interviews and future `deliverAt` times from the topbar query. Require `applicationId` on Hiring Manager notes and validate that every `@mentioned` user can access that note before storing mentions/notifications. Validate note attachments (magic bytes + strict UTF-8 plain text rejecting HTML/SVG/EXE) outside DB transactions using the same private local storage adapter. Keep email sending behind `EmailTransport` (`SimulatedEmailTransport`, `provider: "simulation"`, idempotency key support) with safe `replaceAll` template rendering.
+- Reason: Prevent double-bookings and timezone bugs, enforce unbiased interviewer-owned evaluations, prevent cross-job information leaks via notes/mentions/attachments, and preserve an easy future swap from simulation to real SMTP/API email.
+- Alternatives: Allowing Admins to overwrite another interviewer's scorecard undermines audit integrity; sending real email is outside the local workspace brief.
+- Consequences: Extend `mutation(...)` with an optional 4th `roles` parameter (defaulting to `["ADMIN", "RECRUITER"]`) for Hiring Manager interview/scorecard routes. Email templates live at `/settings/email-templates` (Admin/Recruiter) while `/settings` stays Admin-only.
+
 ### D-011: Phase 4 pipeline concurrency, private resume storage, and explainable keyword matching
 
 - Date: 2027-01-01

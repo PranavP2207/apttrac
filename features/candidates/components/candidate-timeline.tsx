@@ -4,6 +4,7 @@ import {
   Mail,
   CalendarDays,
   ArrowRight,
+  Paperclip,
 } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { humanize } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function CandidateTimeline({
         title: a.description,
         detail: a.actor?.name || a.actorLabel || "AptTraC",
         body: "",
+        attachments: [] as { id: string; originalName: string }[],
         icon: CircleDot,
       })),
     ...candidate.applications.flatMap((a) => [
@@ -44,6 +46,7 @@ export function CandidateTimeline({
           title: `${h.fromStageName || "Applied"} → ${h.toStageName}`,
           detail: `${a.job.title} · ${h.actor?.name || "AptTraC"}`,
           body: h.reason || "",
+          attachments: [] as { id: string; originalName: string }[],
           icon: ArrowRight,
         })),
       ...a.interviews.map((i) => ({
@@ -52,25 +55,34 @@ export function CandidateTimeline({
         title: `${i.title} · ${humanize(i.status)}`,
         detail: `${a.job.title} · ${i.interviewer.name} · ${humanize(i.mode)}`,
         body: "",
+        attachments: [] as { id: string; originalName: string }[],
         icon: CalendarDays,
       })),
       ...a.interviews.flatMap((i) =>
-        i.scorecards.map((s) => ({
-          id: `feedback-${s.id}`,
-          at: s.submittedAt,
-          title: "Interview feedback submitted",
-          detail: `${a.job.title} · ${s.author.name}`,
-          body: s.comments || "",
-          icon: MessageSquare,
-        })),
+        i.scorecards.map((s) => {
+          const ratingsLine = `Technical ${s.technicalRating}/5 · Communication ${s.communicationRating}/5 · Culture fit ${s.cultureFitRating}/5`;
+          return {
+            id: `feedback-${s.id}`,
+            at: s.submittedAt,
+            title: "Interview feedback submitted",
+            detail: `${a.job.title} · ${s.author.name}`,
+            body: s.comments ? `${ratingsLine}\n${s.comments}` : ratingsLine,
+            attachments: [] as { id: string; originalName: string }[],
+            icon: MessageSquare,
+          };
+        }),
       ),
     ]),
     ...candidate.notes.map((n) => ({
       id: `note-${n.id}`,
       at: n.createdAt,
       title: "Internal note",
-      detail: `${n.author.name}${n.application ? ` · ${n.application.job.title}` : ""}`,
+      detail: `${n.author.name}${n.application ? ` · ${n.application.job.title}` : ""}${n.attachments.length ? ` · ${n.attachments.length} attachment${n.attachments.length === 1 ? "" : "s"}` : ""}`,
       body: n.body,
+      attachments: n.attachments.map((att) => ({
+        id: att.id,
+        originalName: att.originalName,
+      })),
       icon: MessageSquare,
     })),
     ...candidate.emailLogs.map((e) => ({
@@ -79,6 +91,7 @@ export function CandidateTimeline({
       title: e.subject,
       detail: `${humanize(e.status)} email${e.application ? ` · ${e.application.job.title}` : ""}`,
       body: e.body,
+      attachments: [] as { id: string; originalName: string }[],
       icon: Mail,
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id));
@@ -123,6 +136,26 @@ export function CandidateTimeline({
                     <p className="mt-3 whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 text-sm leading-relaxed">
                       {event.body}
                     </p>
+                  )}
+                  {event.attachments.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {event.attachments.map((att) => (
+                        <a
+                          key={att.id}
+                          href={`/api/files/${att.id}`}
+                          download
+                          className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-primary hover:bg-accent"
+                        >
+                          <Paperclip
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="max-w-[200px] truncate">
+                            {att.originalName}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
                   )}
                 </div>
               </li>

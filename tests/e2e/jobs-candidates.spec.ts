@@ -569,15 +569,17 @@ test("managers cannot mutate or read another job's profile history or exports", 
   );
   await expect(page.getByText(/PRIVATE UNASSIGNED/)).toHaveCount(0);
   await expect(
-    page.getByText("VISIBLE ASSIGNED NOTE SENTINEL", { exact: true }),
+    page.getByText("VISIBLE ASSIGNED NOTE SENTINEL", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("VISIBLE ASSIGNED EMAIL SENTINEL", { exact: true }),
+    page.getByText("VISIBLE ASSIGNED EMAIL SENTINEL", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("VISIBLE ASSIGNED FEEDBACK SENTINEL", { exact: true }),
+    page
+      .getByText("VISIBLE ASSIGNED FEEDBACK SENTINEL", { exact: true })
+      .first(),
   ).toBeVisible();
-  await expect(page.getByText("5.0 / 5", { exact: true })).toBeVisible();
+  await expect(page.getByText("5.0 / 5", { exact: true }).first()).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Edit candidate", exact: true }),
   ).toHaveCount(0);

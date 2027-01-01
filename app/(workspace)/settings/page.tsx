@@ -1,10 +1,12 @@
-import { Building2, Globe2, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Building2, Globe2, Mail, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth/session";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { humanize, initials } from "@/lib/utils";
 export default async function SettingsPage() {
@@ -22,7 +24,14 @@ export default async function SettingsPage() {
       <PageHeader
         title="Settings"
         description="Your company and the people behind your hiring."
-      />
+      >
+        <Button variant="outline" asChild>
+          <Link href="/settings/email-templates">
+            <Mail className="size-4" aria-hidden="true" />
+            Email templates
+          </Link>
+        </Button>
+      </PageHeader>
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_1.6fr]">
         <Card>
           <CardHeader>

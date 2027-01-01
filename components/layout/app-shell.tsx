@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
+  Mail,
   Menu,
   Settings2,
   Sparkles,
@@ -176,29 +177,55 @@ export function AppShell({
               );
             })}
           </nav>
-          {user.role === "ADMIN" && (
+          {user.role !== "HIRING_MANAGER" && (
             <div className="mt-7 border-t pt-5">
               {!compact && (
                 <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                   Manage
                 </p>
               )}
-              <Link
-                href="/settings"
-                onClick={() => mobile && setMobileOpen(false)}
-                title={compact ? "Settings" : undefined}
-                aria-current={
-                  pathname.startsWith("/settings") ? "page" : undefined
-                }
-                className={cn(
-                  "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                  pathname.startsWith("/settings") && "bg-accent text-primary",
-                  compact && "justify-center px-2",
+              <div className="space-y-1.5">
+                <Link
+                  href="/settings/email-templates"
+                  onClick={() => mobile && setMobileOpen(false)}
+                  title={compact ? "Email templates" : undefined}
+                  aria-current={
+                    pathname.startsWith("/settings/email-templates")
+                      ? "page"
+                      : undefined
+                  }
+                  className={cn(
+                    "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                    pathname.startsWith("/settings/email-templates") &&
+                      "bg-accent text-primary",
+                    compact && "justify-center px-2",
+                  )}
+                >
+                  <Mail className="size-[18px] shrink-0" aria-hidden="true" />
+                  <span className={compact ? "sr-only" : ""}>
+                    Email templates
+                  </span>
+                </Link>
+                {user.role === "ADMIN" && (
+                  <Link
+                    href="/settings"
+                    onClick={() => mobile && setMobileOpen(false)}
+                    title={compact ? "Settings" : undefined}
+                    aria-current={pathname === "/settings" ? "page" : undefined}
+                    className={cn(
+                      "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                      pathname === "/settings" && "bg-accent text-primary",
+                      compact && "justify-center px-2",
+                    )}
+                  >
+                    <Settings2
+                      className="size-[18px] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className={compact ? "sr-only" : ""}>Settings</span>
+                  </Link>
                 )}
-              >
-                <Settings2 className="size-[18px] shrink-0" />
-                <span className={compact ? "sr-only" : ""}>Settings</span>
-              </Link>
+              </div>
             </div>
           )}
         </div>

@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Phone, ExternalLink, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Phone,
+  Star,
+  Video,
+} from "lucide-react";
 import { requirePageUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getCandidate, candidateOptions } from "@/features/candidates/queries";
@@ -8,13 +17,22 @@ import { CandidateTimeline } from "@/features/candidates/components/candidate-ti
 import { ApplicationDialog } from "@/features/candidates/components/application-dialog";
 import { ResumePanel } from "@/features/resumes/components/resume-panel";
 import { MatchBadge } from "@/features/resumes/components/match-badge";
+import { getMentionableUsers } from "@/features/notes/queries";
+import { NotesPanel } from "@/features/notes/components/notes-panel";
+import { listEmailTemplates } from "@/features/email/queries";
+import { SendEmailDialog } from "@/features/email/components/send-email-dialog";
+import { InterviewDialog } from "@/features/interviews/components/interview-dialog";
+import { ScorecardDialog } from "@/features/interviews/components/scorecard-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { RecordActions } from "@/components/shared/record-actions";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { humanize, initials } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
+
 export default async function CandidatePage({
   params,
 }: {
@@ -22,27 +40,77 @@ export default async function CandidatePage({
 }) {
   const user = await requirePageUser(),
     { id } = await params;
-  const [candidate, options, company] = await Promise.all([
-    getCandidate(id),
-    candidateOptions(),
-    db.company.findUnique({
-      where: { id: "singleton" },
-      select: { timezone: true },
-    }),
-  ]);
+  const editable = user.role !== "HIRING_MANAGER";
+
+  const [candidate, options, company, mentionableUsers, emailTemplates] =
+    await Promise.all([
+      getCandidate(id),
+      candidateOptions(),
+      db.company.findUnique({
+        where: { id: "singleton" },
+        select: { name: true, timezone: true },
+      }),
+      getMentionableUsers(id),
+      editable ? listEmailTemplates(true) : Promise.resolve([]),
+    ]);
   if (!candidate) notFound();
-  const timezone = company?.timezone || "UTC",
-    editable = user.role !== "HIRING_MANAGER";
+
+  const timezone = company?.timezone || "UTC";
+  const companyName = company?.name || "AptTraC";
+
   const jobs = options.jobs.filter(
     (j) =>
       j.status === "OPEN" &&
       !j.archivedAt &&
       !candidate.applications.some((a) => a.jobId === j.id),
   );
-  const scorecards = candidate.applications.flatMap((a) =>
-    a.interviews.flatMap((i) => i.scorecards),
-  );
-  const average = scorecards.length
+
+  const schedulableApplications = candidate.archivedAt
+    ? []
+    : candidate.applications
+        .filter((a) => !a.job.archivedAt)
+        .map((a) => ({
+          id: a.id,
+          candidateId: candidate.id,
+          candidateName: candidate.name,
+          jobId: a.jobId,
+          jobTitle: a.job.title,
+        }));
+
+  const noteApplications = candidate.applications.map((a) => ({
+    id: a.id,
+    jobId: a.jobId,
+    jobTitle: a.job.title,
+  }));
+
+  const emailApplications = candidate.applications.map((a) => ({
+    id: a.id,
+    jobId: a.jobId,
+    jobTitle: a.job.title,
+    jobDepartment: a.job.department,
+    jobLocation: a.job.location,
+  }));
+
+  const allInterviews = candidate.applications
+    .flatMap((a) =>
+      a.interviews.map((interview) => ({
+        ...interview,
+        jobId: a.jobId,
+        jobTitle: a.job.title,
+      })),
+    )
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+
+  const scorecards = allInterviews.flatMap((i) => i.scorecards);
+  const avg = (values: number[]) =>
+    values.length
+      ? (values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(1)
+      : null;
+
+  const technicalAvg = avg(scorecards.map((s) => s.technicalRating));
+  const communicationAvg = avg(scorecards.map((s) => s.communicationRating));
+  const cultureFitAvg = avg(scorecards.map((s) => s.cultureFitRating));
+  const overallAvg = scorecards.length
     ? (
         scorecards.reduce(
           (sum, s) =>
@@ -55,6 +123,7 @@ export default async function CandidatePage({
         (scorecards.length * 3)
       ).toFixed(1)
     : null;
+
   return (
     <>
       <Link
@@ -68,6 +137,27 @@ export default async function CandidatePage({
         title={candidate.name}
         description="Every conversation, connected."
       >
+        {editable && (
+          <SendEmailDialog
+            candidate={{
+              id: candidate.id,
+              name: candidate.name,
+              email: candidate.email,
+            }}
+            applications={emailApplications}
+            templates={emailTemplates.map((t) => ({
+              id: t.id,
+              name: t.name,
+              type: t.type,
+              subject: t.subject,
+              body: t.body,
+              isActive: t.isActive,
+            }))}
+            companyName={companyName}
+            senderName={user.name}
+            disabled={!!candidate.archivedAt}
+          />
+        )}
         {editable && (
           <RecordActions
             kind="candidate"
@@ -166,14 +256,36 @@ export default async function CandidatePage({
               </p>
               <div className="mt-5 border-t pt-4">
                 <p className="text-sm font-medium">Interview feedback</p>
-                <p className="mt-2 text-2xl font-semibold">
-                  {average ? `${average} / 5` : "Awaiting feedback"}
+                <p className="mt-2 text-2xl font-semibold tabular-nums">
+                  {overallAvg ? `${overallAvg} / 5` : "Awaiting feedback"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {average
+                  {overallAvg
                     ? `Average across ${scorecards.length} visible scorecard${scorecards.length === 1 ? "" : "s"}, with equal weight for all three criteria.`
                     : "Submitted scorecards will appear here."}
                 </p>
+                {overallAvg && (
+                  <dl className="mt-4 space-y-2 border-t pt-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <dt className="text-muted-foreground">Technical</dt>
+                      <dd className="font-semibold tabular-nums">
+                        {technicalAvg} / 5
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <dt className="text-muted-foreground">Communication</dt>
+                      <dd className="font-semibold tabular-nums">
+                        {communicationAvg} / 5
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <dt className="text-muted-foreground">Culture fit</dt>
+                      <dd className="font-semibold tabular-nums">
+                        {cultureFitAvg} / 5
+                      </dd>
+                    </div>
+                  </dl>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -271,6 +383,252 @@ export default async function CandidatePage({
               )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarDays
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
+                  Interviews &amp; scorecards
+                </CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Scheduled conversations and structured feedback.
+                </p>
+              </div>
+              {schedulableApplications.length > 0 && (
+                <InterviewDialog
+                  applications={schedulableApplications}
+                  interviewers={mentionableUsers}
+                  defaultApplicationId={schedulableApplications[0]?.id}
+                  defaultTimezone={timezone}
+                  trigger={
+                    <Button size="sm" type="button">
+                      <CalendarDays className="size-4" aria-hidden="true" />
+                      Schedule interview
+                    </Button>
+                  }
+                />
+              )}
+            </CardHeader>
+            <CardContent>
+              {allInterviews.length ? (
+                <ul className="divide-y">
+                  {allInterviews.map((interview) => {
+                    const isAssignedInterviewer =
+                      interview.interviewerId === user.id;
+                    const ownScorecard =
+                      interview.scorecards.find(
+                        (s) => s.authorId === user.id,
+                      ) ?? null;
+                    return (
+                      <li
+                        key={interview.id}
+                        className="space-y-3 py-4 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold">
+                                {interview.title}
+                              </p>
+                              <StatusBadge status={interview.status} />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {interview.jobTitle} · Interviewer:{" "}
+                              {interview.interviewer.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              {formatDate(
+                                interview.startsAt,
+                                interview.timezone,
+                                "MMM d, yyyy · h:mm a",
+                              )}{" "}
+                              –{" "}
+                              {formatDate(
+                                interview.endsAt,
+                                interview.timezone,
+                                "h:mm a",
+                              )}{" "}
+                              ({interview.timezone})
+                            </p>
+                            <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-muted-foreground">
+                              {interview.mode === "ONLINE" &&
+                                interview.meetingUrl && (
+                                  <a
+                                    href={interview.meetingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                                  >
+                                    <Video
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    Meeting link
+                                  </a>
+                                )}
+                              {interview.mode === "ONSITE" &&
+                                interview.location && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    {interview.location}
+                                  </span>
+                                )}
+                            </div>
+                          </div>
+                          {isAssignedInterviewer &&
+                            interview.status !== "CANCELLED" && (
+                              <ScorecardDialog
+                                interview={{
+                                  id: interview.id,
+                                  title: interview.title,
+                                  candidateName: candidate.name,
+                                  jobTitle: interview.jobTitle,
+                                  interviewerId: interview.interviewerId,
+                                  status: interview.status,
+                                }}
+                                existingScorecard={
+                                  ownScorecard
+                                    ? {
+                                        technicalRating:
+                                          ownScorecard.technicalRating,
+                                        communicationRating:
+                                          ownScorecard.communicationRating,
+                                        cultureFitRating:
+                                          ownScorecard.cultureFitRating,
+                                        comments: ownScorecard.comments,
+                                      }
+                                    : null
+                                }
+                                triggerLabel={
+                                  ownScorecard
+                                    ? "Edit scorecard"
+                                    : "Submit scorecard"
+                                }
+                                triggerVariant="outline"
+                                triggerSize="sm"
+                              />
+                            )}
+                        </div>
+                        {interview.scorecards.length > 0 && (
+                          <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                            {interview.scorecards.map((sc) => (
+                              <div key={sc.id} className="space-y-1 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-medium">
+                                    Scorecard by {sc.author.name}
+                                  </span>
+                                  <span className="text-muted-foreground tabular-nums">
+                                    Technical {sc.technicalRating}/5 ·
+                                    Communication {sc.communicationRating}/5 ·
+                                    Culture fit {sc.cultureFitRating}/5
+                                  </span>
+                                </div>
+                                {sc.comments && (
+                                  <p className="whitespace-pre-wrap break-words text-muted-foreground">
+                                    {sc.comments}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="py-2 text-sm text-muted-foreground">
+                  No interviews scheduled yet.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <NotesPanel
+            candidateId={candidate.id}
+            applications={noteApplications}
+            mentionableUsers={mentionableUsers}
+            notes={candidate.notes.map((n) => ({
+              ...n,
+              createdAt: n.createdAt.toISOString(),
+            }))}
+            currentUserId={user.id}
+            currentUserRole={user.role}
+            timezone={timezone}
+            disabled={!!candidate.archivedAt}
+          />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="size-4 text-primary" aria-hidden="true" />
+                Email history
+                <span className="ml-1 text-sm font-normal text-muted-foreground tabular-nums">
+                  {candidate.emailLogs.length}
+                </span>
+              </CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Rendered message snapshots stored locally (simulated delivery).
+              </p>
+            </CardHeader>
+            <CardContent>
+              {candidate.emailLogs.length ? (
+                <ul className="divide-y">
+                  {candidate.emailLogs.map((log) => (
+                    <li
+                      key={log.id}
+                      className="space-y-2 py-4 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold">{log.subject}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            To {log.toEmail}
+                            {log.application
+                              ? ` · ${log.application.job.title}`
+                              : ""}
+                            {log.sentBy ? ` · by ${log.sentBy.name}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Badge variant="secondary">
+                            {humanize(log.status)}
+                          </Badge>
+                          <time
+                            dateTime={(
+                              log.sentAt ?? log.createdAt
+                            ).toISOString()}
+                            className="text-xs text-muted-foreground"
+                          >
+                            {formatDate(
+                              log.sentAt ?? log.createdAt,
+                              timezone,
+                              "MMM d, yyyy · h:mm a",
+                            )}
+                          </time>
+                        </div>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                        {log.body}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-2 text-sm text-muted-foreground">
+                  No emails logged for this candidate yet.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
           <CandidateTimeline candidate={candidate} timezone={timezone} />
         </div>
       </div>

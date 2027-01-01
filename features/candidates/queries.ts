@@ -204,6 +204,8 @@ export async function getCandidate(id: string) {
             select: {
               id: true,
               title: true,
+              department: true,
+              location: true,
               archivedAt: true,
               requirementsVersion: true,
               matchKeywords: true,
@@ -220,8 +222,12 @@ export async function getCandidate(id: string) {
           interviews: {
             orderBy: { startsAt: "desc" },
             include: {
-              interviewer: { select: { name: true } },
-              scorecards: { include: { author: { select: { name: true } } } },
+              interviewer: {
+                select: { id: true, name: true, email: true, role: true },
+              },
+              scorecards: {
+                include: { author: { select: { id: true, name: true } } },
+              },
             },
           },
         },
@@ -237,9 +243,31 @@ export async function getCandidate(id: string) {
         select: {
           id: true,
           body: true,
+          applicationId: true,
           createdAt: true,
-          author: { select: { name: true } },
-          application: { select: { job: { select: { title: true } } } },
+          author: { select: { id: true, name: true, role: true } },
+          application: {
+            select: {
+              id: true,
+              jobId: true,
+              job: { select: { id: true, title: true } },
+            },
+          },
+          mentions: {
+            select: {
+              userId: true,
+              user: { select: { id: true, name: true } },
+            },
+          },
+          attachments: {
+            select: {
+              id: true,
+              originalName: true,
+              sizeBytes: true,
+              mimeType: true,
+            },
+            orderBy: { createdAt: "asc" },
+          },
         },
       },
       emailLogs: {
@@ -247,9 +275,12 @@ export async function getCandidate(id: string) {
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
+          toEmail: true,
           subject: true,
           body: true,
           status: true,
+          provider: true,
+          sentAt: true,
           createdAt: true,
           sentBy: { select: { name: true } },
           application: { select: { job: { select: { title: true } } } },

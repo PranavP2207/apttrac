@@ -1,0 +1,2 @@
+Synthetic interview notes attachment for Phase 5 verification.
+Candidate discussed architecture trade-offs and testing practices clearly.

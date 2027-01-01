@@ -12,6 +12,11 @@ import { localStorage } from "@/lib/storage/local";
 import { calculateKeywordMatch, type MatchDetails } from "./matcher";
 import { assertValidDocxArchive, parseResumeBuffer } from "./parser";
 import {
+  extractNoteExtension,
+  NOTE_MIME_BY_EXT,
+  sanitizeNoteFileName,
+} from "@/features/notes/validation";
+import {
   RESUME_MIME_BY_EXT,
   uploadMetaSchema,
   validateResumeFileBasics,
@@ -321,12 +326,13 @@ export async function getAuthorizedFileDownload(
     select: {
       id: true,
       candidateId: true,
+      kind: true,
       storageKey: true,
       originalName: true,
       mimeType: true,
       primaryResumeFor: { select: { id: true } },
       applicationResumes: { select: { id: true, jobId: true } },
-      note: { select: { applicationId: true } },
+      note: { select: { id: true, applicationId: true } },
     },
   });
 
@@ -350,6 +356,7 @@ export async function getAuthorizedFileDownload(
     }
 
     if (
+      attachment.kind === "RESUME" &&
       attachment.applicationResumes.length > 0 &&
       !attachment.primaryResumeFor
     ) {
@@ -368,7 +375,13 @@ export async function getAuthorizedFileDownload(
       }
     }
 
-    if (attachment.note?.applicationId) {
+    if (attachment.kind === "NOTE") {
+      if (!attachment.note?.applicationId) {
+        throw new AccessError(
+          403,
+          "You do not have permission to view this file.",
+        );
+      }
       const accessibleNoteApp = await db.application.findFirst({
         where: {
           id: attachment.note.applicationId,
@@ -393,6 +406,20 @@ export async function getAuthorizedFileDownload(
       throw new DomainError(404, "The requested file is no longer available.");
     }
     throw error;
+  }
+
+  if (attachment.kind === "NOTE") {
+    const noteExt =
+      extractNoteExtension(attachment.storageKey) ??
+      extractNoteExtension(attachment.originalName) ??
+      "txt";
+    return {
+      buffer,
+      originalName: sanitizeNoteFileName(attachment.originalName, noteExt),
+      mimeType: NOTE_MIME_BY_EXT[noteExt],
+      // ext stays ResumeExtension for sanitizeDownloadName fallback compatibility.
+      ext: noteExt === "docx" ? "docx" : "pdf",
+    };
   }
 
   const ext = extensionFromAttachment(

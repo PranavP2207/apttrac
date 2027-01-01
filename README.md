@@ -4,7 +4,7 @@
 
 A modern applicant tracking workspace for recruiters and hiring teams. Manage roles, candidate profiles and application history through a responsive interface with an indigo accent and light/dark themes.
 
-**Status:** Phases 1–4 are implemented and verified locally. Scheduling, scorecards, notes, email templates and the remaining workflows are planned in the [roadmap](#roadmap).
+**Status:** Phases 1–5 are implemented and verified locally. Public careers, full analytics dashboard, reports and final polish are planned in the [roadmap](#roadmap).
 
 [Get started](docs/getting-started.md) · [Documentation](docs/README.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -18,6 +18,8 @@ A modern applicant tracking workspace for recruiters and hiring teams. Manage ro
 | Application history | Applied-stage entry, stage transitions, audit timeline and scoped feedback records |
 | Pipeline            | Per-job Kanban board, drag-and-drop, accessible move menu, custom stages and bulk actions |
 | Resumes & matching  | Private PDF/DOCX uploads, text parsing, retryable failures and explainable match scores |
+| Interviews & notes  | Scheduling, calendar, overlap checks, scorecards, scoped `@mentions` and private attachments |
+| Email templates     | Editable templates with dynamic variables and local simulated delivery history    |
 | Find and organize   | Global search, filters, sorting, pagination, bulk tag/move/reject and CSV export   |
 | Workspace           | Overview, responsive navigation, themes, accessible forms and confirmation dialogs |
 
@@ -94,7 +96,7 @@ Browser tests use a separate database, upload directory and server. The latest v
 | 2     | Setup, authentication and design system                         | Complete |
 | 3     | Jobs and candidates                                             | Complete |
 | 4     | Pipeline board, resume uploads/parsing and match scores         | Complete |
-| 5     | Scheduling, scorecards, notes and email templates               | Planned  |
+| 5     | Scheduling, scorecards, notes and email templates               | Complete |
 | 6     | Public careers, full dashboard and reports                      | Planned  |
 | 7     | Editable settings, notifications, polish and final verification | Planned  |
 

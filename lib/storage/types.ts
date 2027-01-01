@@ -1,6 +1,13 @@
 import "server-only";
 
-export type AllowedUploadExtension = "pdf" | "docx";
+export type AllowedUploadExtension =
+  | "pdf"
+  | "docx"
+  | "txt"
+  | "png"
+  | "jpg"
+  | "jpeg"
+  | "webp";
 
 export type StoredFile = {
   storageKey: string;
